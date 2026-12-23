@@ -1,0 +1,50 @@
+{
+  "name": "payproof",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Verified micropayments gateway for AI agents and APIs",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "mock-seller": "tsx src/mock-seller/server.ts",
+    "test:mock": "tsx src/mock-seller/test.ts",
+    "test:gateway": "tsx src/gateway/test.ts",
+    "test:verifier": "tsx src/verifier/test.ts",
+    "test": "npm run test:mock && npm run test:verifier && npm run test:adversarial && npm run test:receipts && npm run test:idempotency && npm run test:gateway && npm run test:x402 && npm run test:seller && npm run test:dashboard && npm run test:e2e && npm run test:landing && npm run test:sdk && npm run test:middleware && npm run test:cli && npm run test:facilitator && npm run test:ledger && npm run test:policy && npm run test:keyrotation && npm run test:prod && npm run test:admin && npm run test:stress && npm run test:resilience && npm run test:adminui",
+    "test:x402": "tsx src/payments/test.ts",
+    "test:seller": "tsx src/dashboard/seller.test.ts",
+    "test:dashboard": "tsx src/dashboard/dashboard.test.ts",
+    "test:e2e": "tsx src/agent-client/e2e.test.ts",
+    "test:landing": "tsx src/dashboard/landing.test.ts",
+    "start": "tsx src/server.ts",
+    "start:prod": "node dist/server.js",
+    "sandbox": "tsx src/sandbox/demo.ts",
+    "test:sdk": "tsx src/sdk/sdk.test.ts",
+    "test:middleware": "tsx src/middleware/payproofSeller.test.ts",
+    "test:receipts": "tsx src/core/receipts.test.ts",
+    "test:idempotency": "tsx src/core/idempotency.test.ts",
+    "test:adversarial": "tsx src/verifier/adversarial.test.ts",
+    "test:cli": "node --test bin/payproof-cli.test.mjs",
+    "test:mcp": "node --test sdk/mcp/payproof-mcp.test.mjs",
+    "test:facilitator": "tsx src/facilitator/x402Facilitator.test.ts",
+    "test:ledger": "tsx src/storage/ledger.test.ts",
+    "test:policy": "tsx src/policy/rules.test.ts",
+    "test:keyrotation": "tsx src/core/keyRotation.test.ts",
+    "start:gateway": "node dist/prod/start.js",
+    "test:prod": "tsx src/prod/server.test.ts",
+    "test:admin": "tsx src/prod/adminRoutes.test.ts",
+    "test:stress": "tsx src/prod/stress.test.ts",
+    "test:resilience": "tsx src/prod/resilience.test.ts",
+    "test:adminui": "tsx src/prod/adminUi.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "bin": {
+    "payproof": "./bin/payproof-cli.mjs"
+  }
+}

@@ -1,0 +1,31 @@
+services:
+  payproof-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: payproof-gateway:latest
+    container_name: payproof-gateway
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8787}:8787"
+    environment:
+      PORT: "8787"
+      HOST: "0.0.0.0"
+      PAYPROOF_DB_PATH: "/data/payproof.sqlite"
+      PAYPROOF_NETWORK: "${PAYPROOF_NETWORK:-base-sepolia}"
+      PAYPROOF_FACILITATOR_URL: "${PAYPROOF_FACILITATOR_URL:-https://x402.org/facilitator}"
+      PAYPROOF_FACILITATOR_AUTH_TOKEN: "${PAYPROOF_FACILITATOR_AUTH_TOKEN:-}"
+      PAYPROOF_ADMIN_TOKEN: "${PAYPROOF_ADMIN_TOKEN:?Set PAYPROOF_ADMIN_TOKEN in .env}"
+      PAYPROOF_DRY_RUN: "${PAYPROOF_DRY_RUN:-true}"
+      PAYPROOF_ROUTES_JSON: "${PAYPROOF_ROUTES_JSON:-[]}"
+    volumes:
+      - payproof_data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  payproof_data:
