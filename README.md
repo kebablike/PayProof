@@ -22,6 +22,7 @@ Every decision can carry an **Ed25519-signed receipt** that anyone can verify ag
 | [`/.well-known/payproof-jwks.json`](https://payproof-sandbox.vercel.app/.well-known/payproof-jwks.json) | Ed25519 receipt verification keys (rotation keyset) |
 | [`/status`](https://payproof-sandbox.vercel.app/status) | Live status dashboard |
 | [`/docs`](https://payproof-sandbox.vercel.app/docs) | Integration docs, verification rules, FAQ |
+| [`/mcp`](https://payproof-sandbox.vercel.app/mcp) | Remote Streamable HTTP MCP endpoint (JSON-RPC 2.0) |
 
 Try it:
 
@@ -68,7 +69,8 @@ The gateway defaults to `PAYPROOF_NETWORK=base-sepolia` and `PAYPROOF_DRY_RUN=tr
 | --- | --- | --- |
 | TypeScript SDK | [`src/sdk/payproofFetch.ts`](src/sdk/payproofFetch.ts) | Zero-dependency `payproofFetch` and `probeEndpoint` on standard `fetch` |
 | Python SDK | [`sdk/python/`](sdk/python/) | Zero-dependency `payproof_fetch` and `probe_endpoint` (Python 3.9+ stdlib); `payproof_tools.py` adds OpenAI / LangChain tool wrappers |
-| MCP server | [`sdk/mcp/payproof-mcp.mjs`](sdk/mcp/payproof-mcp.mjs) | Zero-dependency stdio MCP server (Node 18+), tools `payproof_call` and `payproof_probe` |
+| MCP server (stdio) | [`sdk/mcp/payproof-mcp.mjs`](sdk/mcp/payproof-mcp.mjs) | Zero-dependency stdio MCP server (Node 18+), tools `payproof_call` and `payproof_probe` |
+| MCP server (remote HTTP) | [`src/mcp/remoteMcp.ts`](src/mcp/remoteMcp.ts) | Streamable HTTP / JSON-RPC 2.0 at `/mcp` on the gateway (`https://payproof-sandbox.vercel.app/mcp`) |
 | CLI | [`bin/payproof-cli.mjs`](bin/payproof-cli.mjs) | `probe`, `call`, `verify-receipt`, `verify-payload`, `status` |
 
 TypeScript:
@@ -91,7 +93,7 @@ r = payproof_fetch("https://payproof-sandbox.vercel.app/v1/call/demo-crypto-quot
 print(r.ok, r.decision, r.charged_usd, r.data)
 ```
 
-MCP client config (Claude Desktop, Cursor, ...):
+Local stdio MCP client config (Claude Desktop, Cursor, ...):
 
 ```json
 {
@@ -104,10 +106,34 @@ MCP client config (Claude Desktop, Cursor, ...):
 }
 ```
 
+Remote Streamable HTTP MCP (no local process):
+
+```json
+{
+  "mcpServers": {
+    "payproof": {
+      "url": "https://payproof-sandbox.vercel.app/mcp"
+    }
+  }
+}
+```
+
+```bash
+# Discovery metadata
+curl -s https://payproof-sandbox.vercel.app/mcp
+
+# JSON-RPC initialize
+curl -s https://payproof-sandbox.vercel.app/mcp \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"curl","version":"0.0.1"}}}'
+```
+
 - `payproof_call` — call a PayProof-protected endpoint (optionally with `paymentHeader`) and get the decision (`RELEASE` / `HOLD_REFUND`), settlement state, cost and payload. Omit the payment header to inspect the HTTP 402 challenge.
 - `payproof_probe` — probe a public HTTPS JSON endpoint through `/v1/sandbox/probe` to see whether it would `RELEASE` or `HOLD_REFUND`.
 
-Set `PAYPROOF_SANDBOX_URL` to point the MCP server at another gateway.
+The remote `/mcp` endpoint exposes the same two tools. `payproof_probe` on the remote server omits `sandboxBaseUrl` so callers cannot redirect server-side fetches, and both tools enforce SSRF protections (public URLs only, DNS re-check, redirect re-validation, 30s timeout cap).
+
+Set `PAYPROOF_SANDBOX_URL` to point the local stdio MCP server at another gateway.
 
 CLI:
 
@@ -122,6 +148,7 @@ Tests for the MCP server and Python SDK:
 
 ```bash
 npm run test:mcp
+npm run test:remote-mcp
 python3 -m unittest discover -s sdk/python -v
 ```
 
