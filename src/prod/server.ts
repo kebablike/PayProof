@@ -42,6 +42,7 @@ import {
   PersistentLedger,
   type LedgerDecision,
 } from "../storage/ledger.js";
+import { handleRemoteMcpRequest } from "../mcp/remoteMcp.js";
 import { handleAdminRequest } from "./adminRoutes.js";
 import { serveAdminUi } from "./adminUi.js";
 import {
@@ -263,7 +264,7 @@ export function createProductionGateway(
   const network = getNetworkPreset(networkId);
   const dryRun = config.dryRun ?? true;
   const feeRateBps = config.feeRateBps ?? DEFAULT_FEE_RATE_BPS;
-  const version = config.version ?? "0.1.0";
+  const version = config.version ?? "0.5.0";
   const fetchImpl = config.fetchImpl ?? globalThis.fetch;
 
   const ownsLedger = !config.ledger;
@@ -322,6 +323,15 @@ export function createProductionGateway(
         circuitBreakerEnabled,
       });
       if (handledAdmin) return;
+
+      // 1c. Remote Streamable HTTP MCP endpoint
+      if (pathname === "/mcp" || pathname === "/mcp/") {
+        await handleRemoteMcpRequest(req, res, {
+          version,
+          fetchImpl,
+        });
+        return;
+      }
 
       // 2. GET /v1/health
       if (method === "GET" && pathname === "/v1/health") {
